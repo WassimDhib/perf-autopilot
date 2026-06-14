@@ -1,0 +1,15 @@
+# Core
+pyyaml>=6.0
+anthropic>=0.29.0
+
+# DB drivers (install the one(s) matching your target database)
+psycopg2-binary>=2.9  # PostgreSQL
+# cx_Oracle>=8.3      # Oracle
+# ibm_db>=3.2         # DB2
+# mysql-connector-python>=8.0  # MySQL
+
+# Optional — for OpenAPI YAML parsing
+# pyyaml already covers this
+
+# Optional — richer HTTP for web navigation phase
+# httpx>=0.27

@@ -1,0 +1,9 @@
+# Shell scripts must keep LF line endings (broken by CRLF on Linux)
+*.sh text eol=lf
+
+# Python and text files — auto
+*.py text eol=auto
+*.md text eol=auto
+*.yaml text eol=auto
+*.txt text eol=auto
+*.json text eol=auto

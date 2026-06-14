@@ -1,0 +1,105 @@
+# perf-autopilot configuration
+# One file per target application / environment.
+# This example targets SPECjEnterprise2018 Web Profile running locally.
+
+app:
+  name: SPECjEnterprise2018 Web Profile
+  version: 1.0.0
+  adapter: specjenterprise          # adapters/specjenterprise.py
+  description: >
+    Java EE insurance benchmark — policy management (JSF + REST + WebSocket)
+    with a separate vehicle reference microservice.
+
+# ── Servers ────────────────────────────────────────────────────────────────────
+# Each entry describes one server node.
+# ssh_user / ssh_key are optional: omit both (or set host: localhost) for local.
+servers:
+  - id: insurance
+    role: app                        # app | database | driver
+    host: localhost
+    port: 8080
+    protocol: https
+    context_root: /insurance
+    # ssh_user: ec2-user
+    # ssh_key: ~/.ssh/id_rsa
+    appserver:
+      type: wildfly                  # wildfly | tomcat | liberty | spring-boot
+      home: /opt/wildfly             # used by collect-appserver.sh
+      jvm_process_pattern: wildfly   # grep pattern to find the JVM process
+
+  - id: vehicle
+    role: app
+    host: localhost
+    port: 8080
+    protocol: https
+    context_root: /vehicle
+    appserver:
+      type: wildfly
+      home: /opt/wildfly
+      jvm_process_pattern: wildfly
+
+  - id: database
+    role: database
+    host: localhost
+    type: postgresql                 # postgresql | oracle | db2 | mysql
+    port: 5432
+    database: insurance
+    db_user: specj
+    db_password: specjpass           # use env var DB_PASSWORD in production
+    schemas:
+      - insurance
+      - vehicle
+
+  - id: driver
+    role: driver
+    host: localhost
+    faban_home: /opt/faban
+    benchmark_name: SPECjEnterprise2018_WebProfile
+
+# ── Source code ────────────────────────────────────────────────────────────────
+source_code:
+  path: .                            # path to project root (relative or absolute)
+  language: java
+  frameworks:
+    - javaee                         # scans @Path, @Entity, JAX-RS annotations
+    - faban                          # scans @BenchmarkOperation, @StatefulSequenceMix
+  constants_pattern: "WebProfileConstants.java"   # file(s) containing SLA / mix constants
+
+# ── API discovery ──────────────────────────────────────────────────────────────
+api:
+  # If the app exposes an OpenAPI / Swagger spec, set the URL here.
+  # openapi_url: https://localhost:8080/insurance/openapi.json
+  # Otherwise the source scanner and web navigator are used.
+  web_navigate: false                # set true to enable HTTP crawler
+
+# ── Load profile (Faban) ───────────────────────────────────────────────────────
+load:
+  tool: faban
+  scale: 10                          # txRate — sets thread count = scale × 10
+  ramp_up_s: 600
+  steady_state_s: 3600
+  ramp_down_s: 300
+  thread_start_delay_ms: 100
+  stats_interval_s: 30
+
+# ── SLA ────────────────────────────────────────────────────────────────────────
+sla:
+  response_time_p90_max_ms: 2000
+  error_rate_max_pct: 1.0
+  cycle_deviation_max_pct: 5.0
+
+# ── Output ─────────────────────────────────────────────────────────────────────
+output:
+  dir: ./results                     # all artifacts written here
+  discovery_file: discovery.json
+  cdc_file: CDC.md
+  rapport_file: Rapport-TMEC.md
+  insights_file: insights.md
+
+# ── LLM (for CDC + report generation) ─────────────────────────────────────────
+llm:
+  provider: anthropic
+  model: claude-sonnet-4-6
+  # api_key read from ANTHROPIC_API_KEY env var
+  cdc_template: ../docs/CDC-SPECjEnterprise2018-WebProfile.md    # existing template reference
+  rapport_template: ../docs/Rapport-TMEC-SPECjEnterprise2018-WebProfile.md
